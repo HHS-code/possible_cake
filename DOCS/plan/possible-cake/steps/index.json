@@ -13,7 +13,10 @@
     {
       "step": 1,
       "name": "server-http-and-socket",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-07-13T14:34:42+0900",
+      "completed_at": "2026-07-13T15:10:00+0900",
+      "summary": "server/src/app.js: createApp() → { app, httpServer, io } 반환. server/src/roomHttpRoutes.js: POST /api/rooms → createRoom() 후 { code } 응답. server/src/roomSocketHandlers.js: registerSocketHandlers(io, socket) — join-room/place-photo/move-photo/delete-photo/disconnect 이벤트 처리. socket.id를 participantId로 사용. move-photo/delete-photo는 roomStore에 위임 후 실제 변경된 경우만 broadcast. serializeRoomState()로 Map → 일반 객체 변환(JSON 직렬화 가능). 다음 step이 읽을 파일: server/src/app.js, server/src/roomHttpRoutes.js, server/src/roomSocketHandlers.js, server/src/__tests__/integration.test.js."
     },
     {
       "step": 2,
