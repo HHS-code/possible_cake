@@ -59,5 +59,6 @@
       "summary": "server/src/roomHttpRoutes.js: GET /api/rooms/:code/timeline 추가 — placedPhotos를 placedAt 오름차순으로 정렬한 배열 응답(없는 방 404). client/src/gif.d.ts: gif.js 타입 선언. client/public/gif.worker.js: gif.js 워커 파일 복사(workerScript: '/gif.worker.js'). client/src/lib/gifExport.ts: fetchTimeline(roomCode) → TimelineEntry[]; exportGif(timeline) → offscreen canvas에 케이크+누적 꼬치를 프레임마다 그려 gif.js로 인코딩 후 다운로드, 프레임 간격 500ms(FRAME_DELAY_MS). client/src/components/SaveButtons.tsx: PNG 저장(fabricRef.current.toDataURL → 다운로드) / GIF 저장(fetchTimeline → exportGif) 버튼, gifGenerating 상태로 disabled 처리. client/src/components/CakeCanvas.tsx: forwardRef<CakeCanvasHandle> 로 변경, useImperativeHandle로 getDataURL() 노출. client/src/pages/CakeRoomPage.tsx: cakeCanvasRef 추가, CakeCanvas에 ref 전달, 좌측 패널에 SaveButtons 배치. npm run build 타입 에러 없이 통과, server npm test 23개 통과. 다음 step이 읽을 파일: 없음(PRD 모든 성공 기준 달성)."
     }
   ],
-  "created_at": "2026-07-13T14:31:27+0900"
+  "created_at": "2026-07-13T14:31:27+0900",
+  "completed_at": "2026-07-13T15:30:28+0900"
 }
