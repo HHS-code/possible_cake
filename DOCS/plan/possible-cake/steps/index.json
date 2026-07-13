@@ -1,0 +1,13 @@
+{
+  "project": "가능충 케이크",
+  "phase": "possible-cake",
+  "steps": [
+    { "step": 0, "name": "server-room-state", "status": "pending" },
+    { "step": 1, "name": "server-http-and-socket", "status": "pending" },
+    { "step": 2, "name": "client-scaffold-and-landing", "status": "pending" },
+    { "step": 3, "name": "client-photo-prep", "status": "pending" },
+    { "step": 4, "name": "client-nickname-and-room-entry", "status": "pending" },
+    { "step": 5, "name": "client-cake-room", "status": "pending" },
+    { "step": 6, "name": "client-save-png-gif", "status": "pending" }
+  ]
+}
