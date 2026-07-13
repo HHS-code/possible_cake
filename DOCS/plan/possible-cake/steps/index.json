@@ -45,7 +45,10 @@
     {
       "step": 5,
       "name": "client-cake-room",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-07-13T15:10:22+0900",
+      "completed_at": "2026-07-13T15:40:00+0900",
+      "summary": "client/src/lib/socket.ts: getSocket()/resetSocket() — io() 싱글턴 생성·해제. client/src/components/ParticipantList.tsx: participants Record를 닉네임+색상으로 목록 렌더링. client/src/components/CakeCanvas.tsx: Fabric.js Canvas — 3단 케이크(Rect 3개) 초기화; placedPhotos prop 변경 시 추가/위치갱신/삭제 동기화(loadingIdsRef로 중복 fromURL 방지); 본인 꼬치만 selectable+draggable, object:modified → onPhotoMoved emit; HTML5 DnD drop → onPhotoDropped 콜백; DragPhotoData/PlacedPhoto 타입 export. client/src/components/PhotoTray.tsx: photos(string[]) + placedTrayIndices(number[])를 받아 미배치 꼬치를 skewer 스타일(photo+stick CSS)로 렌더링, dragstart에 DragPhotoData JSON 세팅. client/src/pages/CakeRoomPage.tsx: resetSocket→getSocket 후 connect에서 join-room emit; join-rejected/room-state/participant-joined/participant-left/photo-placed/photo-moved/photo-deleted 이벤트 처리; handlePhotoDropped: 낙관적 placedPhotos 갱신+trayIndex 기록+place-photo emit; handlePhotoMoved: move-photo emit; handlePhotoDeleted: 낙관적 삭제+delete-photo emit. vite.config.ts: '/socket.io' → ws:true 프록시 추가. npm run build 타입 에러 없이 통과. 다음 step이 읽을 파일: client/src/components/CakeCanvas.tsx(Fabric canvas ref는 내부에 있으나 step6은 placedPhotos 상태를 GET /api/rooms/:code/timeline으로 받아 gif.js로 처리), client/src/pages/CakeRoomPage.tsx(placedPhotos 상태 + socket 패턴)."
     },
     {
       "step": 6,
