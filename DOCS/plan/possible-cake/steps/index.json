@@ -7,7 +7,7 @@
       "name": "server-room-state",
       "status": "completed",
       "started_at": "2026-07-13T14:31:27+0900",
-      "completed_at": "2026-07-13T14:50:00+0900",
+      "completed_at": "2026-07-13T14:34:42+0900",
       "summary": "server/src/roomStore.js: createRoom/getRoom/addParticipant/removeParticipant/placePhoto/movePhoto/deletePhoto 7개 함수 + _resetStore/setEmptyRoomTimeoutMs 테스트 헬퍼 export. Map<roomCode, RoomState> 단일 in-memory 저장소. 삭제 타이머는 emptyRoomTimeoutMs 변수로 테스트 override 가능. 소유권 검증(movePhoto/deletePhoto)은 ownerId 단순 비교. HTTP/Socket.IO 없음 — 순수 로직만. 다음 step이 읽을 파일: server/src/roomStore.js, server/src/__tests__/roomStore.test.js."
     },
     {
