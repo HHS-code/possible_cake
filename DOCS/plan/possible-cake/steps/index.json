@@ -29,7 +29,10 @@
     {
       "step": 3,
       "name": "client-photo-prep",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-07-13T14:45:43+0900",
+      "completed_at": "2026-07-13T15:30:00+0900",
+      "summary": "client/src/contexts/PhotoContext.tsx: usePhotos() 훅 — photos: string[] (base64 PNG 배열), addPhoto(dataUrl) — PhotoProvider로 App 전체 감쌈. client/src/lib/imageEditor.ts: initEditor(canvasEl, imageDataUrl, onHistoryChange) → EditorHandle — Fabric.js Canvas + canvasEl(lower canvas) 직접 참조로 에러 픽셀 조작(destination-out). rotate90/applyCrop/applyMask는 canvasEl.toDataURL 스냅샷 후 새 Fabric.Image로 재로드. undo/redo는 data URL 스택. exportPNG()는 비투명 픽셀 바운딩박스 자동 검출 후 크롭 export. client/src/components/PhotoEditorModal.tsx: 모달 — 모드 4종(select/crop/mask/eraser), 회전·적용·지우개크기슬라이더·undo/redo·저장·취소. client/src/pages/PhotoPrepPage.tsx: 파일 input(jpg/png/heic, 10MB, 30장 제한), 오류 메시지, 썸네일 그리드(flex wrap), 다음 버튼(/nickname). npm run build 타입 에러 없이 통과. 다음 step이 읽을 파일: client/src/contexts/PhotoContext.tsx(usePhotos 훅), client/src/pages/PhotoPrepPage.tsx, client/src/App.tsx."
     },
     {
       "step": 4,
