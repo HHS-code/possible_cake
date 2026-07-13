@@ -23,7 +23,7 @@
       "name": "client-scaffold-and-landing",
       "status": "completed",
       "started_at": "2026-07-13T14:42:35+0900",
-      "completed_at": "2026-07-13T15:10:00+0900",
+      "completed_at": "2026-07-13T14:45:43+0900",
       "summary": "client/: Vite + React + TypeScript SPA 초기화. react-router-dom v7 BrowserRouter로 4개 경로 선언(/ /prep /nickname /room/:code). client/src/App.tsx: BrowserRouter+Routes+Route로 라우팅 정의. client/src/pages/LandingPage.tsx: 궁서체 제목 + start 버튼(navigate('/prep')). client/src/pages/PhotoPrepPage|NicknamePage|CakeRoomPage.tsx: 빈 placeholder. client/src/index.css: 흰 배경·검은 텍스트 전역 기본값. npm run build 타입 에러 없이 통과. 다음 step이 읽을 파일: client/src/App.tsx, client/src/pages/LandingPage.tsx, client/src/index.css."
     },
     {
