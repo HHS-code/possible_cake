@@ -45,6 +45,58 @@ describe('POST /api/rooms', () => {
   });
 });
 
+describe('GET /api/rooms/:code/timeline', () => {
+  test('꼬치 2개를 다른 시각에 배치한 방의 timeline이 placedAt 오름차순으로 정렬되어 응답한다', async () => {
+    const code = createRoom();
+    const socketA = await connect();
+
+    try {
+      const aReady = waitFor(socketA, 'room-state');
+      socketA.emit('join-room', { roomCode: code, nickname: 'A', color: '#f00' });
+      await aReady;
+
+      const placed1 = waitFor(socketA, 'photo-placed');
+      socketA.emit('place-photo', {
+        roomCode: code,
+        photoId: 'photo-1',
+        imageData: 'data:image/png;base64,abc',
+        x: 100,
+        y: 100,
+        rotation: 0,
+      });
+      await placed1;
+
+      // 타임스탬프 차이를 보장하기 위해 잠시 대기
+      await new Promise((r) => setTimeout(r, 20));
+
+      const placed2 = waitFor(socketA, 'photo-placed');
+      socketA.emit('place-photo', {
+        roomCode: code,
+        photoId: 'photo-2',
+        imageData: 'data:image/png;base64,def',
+        x: 200,
+        y: 200,
+        rotation: 0,
+      });
+      await placed2;
+
+      const res = await request(app).get(`/api/rooms/${code}/timeline`);
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveLength(2);
+      expect(res.body[0].photoId).toBe('photo-1');
+      expect(res.body[1].photoId).toBe('photo-2');
+      expect(res.body[0].placedAt).toBeLessThanOrEqual(res.body[1].placedAt);
+    } finally {
+      socketA.disconnect();
+    }
+  });
+
+  test('존재하지 않는 방 코드로 timeline 조회 시 404를 응답한다', async () => {
+    const res = await request(app).get('/api/rooms/NOROOM/timeline');
+    expect(res.status).toBe(404);
+  });
+});
+
 describe('Socket.IO 통합', () => {
   test('소켓 A가 join-room 성공 시 room-state를 받는다', async () => {
     const code = createRoom();

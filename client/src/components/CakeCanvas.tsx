@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { fabric } from 'fabric'
 
 export interface PlacedPhoto {
@@ -14,6 +14,10 @@ export interface DragPhotoData {
   photoId: string
   imageData: string
   trayIndex: number
+}
+
+export interface CakeCanvasHandle {
+  getDataURL: () => string
 }
 
 interface Props {
@@ -65,13 +69,13 @@ function drawCake(fc: fabric.Canvas): void {
   fc.renderAll()
 }
 
-export default function CakeCanvas({
+const CakeCanvas = forwardRef<CakeCanvasHandle, Props>(function CakeCanvas({
   placedPhotos,
   mySocketId,
   onPhotoDropped,
   onPhotoMoved,
   onPhotoDeleted,
-}: Props) {
+}, ref) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const fabricRef = useRef<fabric.Canvas | null>(null)
@@ -81,6 +85,10 @@ export default function CakeCanvas({
   const [selectedOwnPhotoId, setSelectedOwnPhotoId] = useState<string | null>(null)
 
   useEffect(() => { onPhotoMovedRef.current = onPhotoMoved }, [onPhotoMoved])
+
+  useImperativeHandle(ref, () => ({
+    getDataURL: () => fabricRef.current?.toDataURL({ format: 'png' }) ?? '',
+  }))
 
   // Init Fabric canvas
   useEffect(() => {
@@ -228,7 +236,9 @@ export default function CakeCanvas({
       </div>
     </div>
   )
-}
+})
+
+export default CakeCanvas
 
 const styles = {
   wrapper: {

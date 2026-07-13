@@ -4,8 +4,9 @@ import { getSocket, resetSocket } from '../lib/socket'
 import { usePhotos } from '../contexts/PhotoContext'
 import ParticipantList from '../components/ParticipantList'
 import CakeCanvas from '../components/CakeCanvas'
-import type { PlacedPhoto } from '../components/CakeCanvas'
+import type { CakeCanvasHandle, PlacedPhoto } from '../components/CakeCanvas'
 import PhotoTray from '../components/PhotoTray'
+import SaveButtons from '../components/SaveButtons'
 
 const SESSION_KEY_NICKNAME = 'user_nickname'
 const SESSION_KEY_COLOR = 'user_color'
@@ -35,6 +36,7 @@ export default function CakeRoomPage() {
   const [placedTrayIndices, setPlacedTrayIndices] = useState<number[]>([])
 
   const roomCodeRef = useRef(code)
+  const cakeCanvasRef = useRef<CakeCanvasHandle>(null)
 
   useEffect(() => {
     const nickname = sessionStorage.getItem(SESSION_KEY_NICKNAME)
@@ -180,10 +182,14 @@ export default function CakeRoomPage() {
   return (
     <div style={styles.page}>
       <div style={styles.main}>
-        <ParticipantList participants={participants} />
+        <div style={styles.leftPanel}>
+          <SaveButtons cakeCanvasRef={cakeCanvasRef} roomCode={code ?? ''} />
+          <ParticipantList participants={participants} />
+        </div>
         <div style={styles.canvasArea}>
           <div style={styles.roomCode}>방 코드: <strong>{code}</strong></div>
           <CakeCanvas
+            ref={cakeCanvasRef}
             placedPhotos={placedPhotos}
             mySocketId={mySocketId}
             onPhotoDropped={handlePhotoDropped}
@@ -209,6 +215,15 @@ const styles = {
     display: 'flex',
     flex: 1,
     overflow: 'hidden',
+  },
+  leftPanel: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+    gap: '1rem',
+    padding: '1rem',
+    borderRight: '1px solid #eeeeee',
+    overflowY: 'auto' as const,
+    minWidth: '120px',
   },
   canvasArea: {
     flex: 1,
