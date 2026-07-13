@@ -37,7 +37,10 @@
     {
       "step": 4,
       "name": "client-nickname-and-room-entry",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-07-13T15:04:51+0900",
+      "completed_at": "2026-07-13T15:30:00+0900",
+      "summary": "client/src/pages/NicknamePage.tsx: 닉네임 input + color picker(type=color) + [방 생성]/[방 입장] 버튼. [방 생성] → POST /api/rooms → /room/:code 이동. [방 입장] → joinCode input 토글 표시 → /room/:code 이동. 닉네임·색상은 sessionStorage('user_nickname', 'user_color')에 저장. client/src/pages/CakeRoomPage.tsx: useEffect에서 sessionStorage nickname 없으면 navigate('/nickname', { state: { targetCode: code } })로 리다이렉트. client/src/lib/api.ts: createRoom() — POST /api/rooms fetch 래퍼, code string 반환. client/vite.config.ts: server.proxy '/api' → 'http://localhost:3000' 추가. server/package.json: 'start': 'node src/app.js' 추가. 다음 step이 읽을 파일: client/src/pages/NicknamePage.tsx, client/src/pages/CakeRoomPage.tsx, client/src/lib/api.ts — sessionStorage 키('user_nickname', 'user_color')를 그대로 읽어 socket join-room emit에 사용."
     },
     {
       "step": 5,
