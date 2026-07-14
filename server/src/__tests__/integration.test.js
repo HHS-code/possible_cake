@@ -52,12 +52,13 @@ describe('GET /api/rooms/:code/timeline', () => {
 
     try {
       const aReady = waitFor(socketA, 'room-state');
-      socketA.emit('join-room', { roomCode: code, nickname: 'A', color: '#f00' });
+      socketA.emit('join-room', { roomCode: code, participantId: 'participant-A', nickname: 'A', color: '#f00' });
       await aReady;
 
       const placed1 = waitFor(socketA, 'photo-placed');
       socketA.emit('place-photo', {
         roomCode: code,
+        participantId: 'participant-A',
         photoId: 'photo-1',
         imageData: 'data:image/png;base64,abc',
         x: 100,
@@ -72,6 +73,7 @@ describe('GET /api/rooms/:code/timeline', () => {
       const placed2 = waitFor(socketA, 'photo-placed');
       socketA.emit('place-photo', {
         roomCode: code,
+        participantId: 'participant-A',
         photoId: 'photo-2',
         imageData: 'data:image/png;base64,def',
         x: 200,
@@ -104,12 +106,12 @@ describe('Socket.IO 통합', () => {
 
     try {
       const statePromise = waitFor(socketA, 'room-state');
-      socketA.emit('join-room', { roomCode: code, nickname: 'A', color: '#f00' });
+      socketA.emit('join-room', { roomCode: code, participantId: 'participant-A', nickname: 'A', color: '#f00' });
       const state = await statePromise;
 
       expect(state).toHaveProperty('participants');
       expect(state).toHaveProperty('placedPhotos');
-      expect(state.participants).toHaveProperty(socketA.id);
+      expect(state.participants).toHaveProperty('participant-A');
     } finally {
       socketA.disconnect();
     }
@@ -122,18 +124,19 @@ describe('Socket.IO 통합', () => {
     try {
       // A 입장
       const aReady = waitFor(socketA, 'room-state');
-      socketA.emit('join-room', { roomCode: code, nickname: 'A', color: '#f00' });
+      socketA.emit('join-room', { roomCode: code, participantId: 'participant-A', nickname: 'A', color: '#f00' });
       await aReady;
 
       // B 입장 (서버가 B를 room에 추가할 때까지 대기)
       const bReady = waitFor(socketB, 'room-state');
-      socketB.emit('join-room', { roomCode: code, nickname: 'B', color: '#00f' });
+      socketB.emit('join-room', { roomCode: code, participantId: 'participant-B', nickname: 'B', color: '#00f' });
       await bReady;
 
       // A가 꼬치 배치 → B가 photo-placed 수신 확인
       const photoPlacedPromise = waitFor(socketB, 'photo-placed');
       socketA.emit('place-photo', {
         roomCode: code,
+        participantId: 'participant-A',
         photoId: 'photo-1',
         imageData: 'data:image/png;base64,abc',
         x: 100,
@@ -162,7 +165,7 @@ describe('Socket.IO 통합', () => {
 
     try {
       const rejectedPromise = waitFor(socket11, 'join-rejected');
-      socket11.emit('join-room', { roomCode: code, nickname: '11th', color: '#000' });
+      socket11.emit('join-room', { roomCode: code, participantId: 'participant-11', nickname: '11th', color: '#000' });
       const { reason } = await rejectedPromise;
 
       expect(reason).toBe('room-full');

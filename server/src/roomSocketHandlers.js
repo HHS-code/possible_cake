@@ -29,9 +29,11 @@ function serializeRoomState(room) {
 function registerSocketHandlers(io, socket) {
   /** @type {string | null} */
   let currentRoomCode = null;
+  /** @type {string | null} */
+  let currentParticipantId = null;
 
-  socket.on('join-room', ({ roomCode, nickname, color }) => {
-    const result = addParticipant(roomCode, socket.id, nickname, color);
+  socket.on('join-room', ({ roomCode, participantId, nickname, color }) => {
+    const result = addParticipant(roomCode, participantId, nickname, color);
 
     if (!result.ok) {
       socket.emit('join-rejected', { reason: result.reason });
@@ -39,20 +41,21 @@ function registerSocketHandlers(io, socket) {
     }
 
     currentRoomCode = roomCode;
+    currentParticipantId = participantId;
     socket.join(roomCode);
 
     const room = getRoom(roomCode);
     socket.emit('room-state', serializeRoomState(room));
 
     socket.to(roomCode).emit('participant-joined', {
-      participantId: socket.id,
+      participantId,
       nickname,
       color,
     });
   });
 
-  socket.on('place-photo', ({ roomCode, photoId, imageData, x, y, rotation }) => {
-    placePhoto(roomCode, photoId, socket.id, imageData, x, y, rotation);
+  socket.on('place-photo', ({ roomCode, participantId, photoId, imageData, x, y, rotation }) => {
+    placePhoto(roomCode, photoId, participantId, imageData, x, y, rotation);
 
     const room = getRoom(roomCode);
     if (!room) {
@@ -65,8 +68,8 @@ function registerSocketHandlers(io, socket) {
     io.to(roomCode).emit('photo-placed', { photoId, ...photo });
   });
 
-  socket.on('move-photo', ({ roomCode, photoId, x, y }) => {
-    movePhoto(roomCode, photoId, socket.id, x, y);
+  socket.on('move-photo', ({ roomCode, participantId, photoId, x, y }) => {
+    movePhoto(roomCode, photoId, participantId, x, y);
 
     const room = getRoom(roomCode);
     if (!room) {
@@ -79,13 +82,13 @@ function registerSocketHandlers(io, socket) {
     io.to(roomCode).emit('photo-moved', { photoId, x: photo.x, y: photo.y });
   });
 
-  socket.on('delete-photo', ({ roomCode, photoId }) => {
+  socket.on('delete-photo', ({ roomCode, participantId, photoId }) => {
     const room = getRoom(roomCode);
     if (!room) {
       return;
     }
     const existed = room.placedPhotos.has(photoId);
-    deletePhoto(roomCode, photoId, socket.id);
+    deletePhoto(roomCode, photoId, participantId);
     const deleted = existed && !room.placedPhotos.has(photoId);
 
     if (deleted) {
@@ -94,11 +97,11 @@ function registerSocketHandlers(io, socket) {
   });
 
   socket.on('disconnect', () => {
-    if (!currentRoomCode) {
+    if (!currentRoomCode || !currentParticipantId) {
       return;
     }
-    removeParticipant(currentRoomCode, socket.id);
-    socket.to(currentRoomCode).emit('participant-left', { participantId: socket.id });
+    removeParticipant(currentRoomCode, currentParticipantId);
+    socket.to(currentRoomCode).emit('participant-left', { participantId: currentParticipantId });
   });
 }
 

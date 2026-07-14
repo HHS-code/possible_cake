@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getSocket, resetSocket } from '../lib/socket'
+import { getOrCreateParticipantId } from '../lib/participantId'
 import { usePhotos } from '../contexts/PhotoContext'
 import ParticipantList from '../components/ParticipantList'
 import CakeCanvas from '../components/CakeCanvas'
@@ -15,7 +16,7 @@ interface Participant {
   nickname: string
   color: string
 }
-
+  
 interface RoomState {
   participants: Record<string, Participant>
   placedPhotos: Record<string, PlacedPhoto>
@@ -30,13 +31,15 @@ export default function CakeRoomPage() {
 
   const [pageState, setPageState] = useState<PageState>('connecting')
   const [joinError, setJoinError] = useState('')
-  const [mySocketId, setMySocketId] = useState('')
   const [participants, setParticipants] = useState<Record<string, Participant>>({})
   const [placedPhotos, setPlacedPhotos] = useState<Record<string, PlacedPhoto>>({})
   const [placedTrayIndices, setPlacedTrayIndices] = useState<number[]>([])
+  const [selectedOwnPhotoId, setSelectedOwnPhotoId] = useState<string | null>(null)
+  const photoIdToTrayIndexRef = useRef<Map<string, number>>(new Map())
 
   const roomCodeRef = useRef(code)
   const cakeCanvasRef = useRef<CakeCanvasHandle>(null)
+  const myParticipantIdRef = useRef(code ? getOrCreateParticipantId(code) : '')
 
   useEffect(() => {
     const nickname = sessionStorage.getItem(SESSION_KEY_NICKNAME)
@@ -53,8 +56,12 @@ export default function CakeRoomPage() {
 
     socket.on('connect', () => {
       if (!mounted) return
-      setMySocketId(socket.id!)
-      socket.emit('join-room', { roomCode: code, nickname, color })
+      socket.emit('join-room', {
+        roomCode: code,
+        participantId: myParticipantIdRef.current,
+        nickname,
+        color,
+      })
     })
 
     socket.on('join-rejected', ({ reason }: { reason: string }) => {
@@ -129,32 +136,72 @@ export default function CakeRoomPage() {
   }, [code, navigate])
 
   function handlePhotoDropped(photoId: string, imageData: string, trayIndex: number, x: number, y: number): void {
-    if (!mySocketId) return
+    const myParticipantId = myParticipantIdRef.current
+    if (!myParticipantId) return
     // Optimistic: add to local state immediately
     setPlacedPhotos(prev => ({
       ...prev,
-      [photoId]: { ownerId: mySocketId, imageData, x, y, rotation: 0, placedAt: Date.now() },
+      [photoId]: { ownerId: myParticipantId, imageData, x, y, rotation: 0, placedAt: Date.now() },
     }))
+    photoIdToTrayIndexRef.current.set(photoId, trayIndex)
     setPlacedTrayIndices(prev => [...prev, trayIndex])
 
     const socket = getSocket()
-    socket.emit('place-photo', { roomCode: roomCodeRef.current, photoId, imageData, x, y, rotation: 0 })
+    socket.emit('place-photo', {
+      roomCode: roomCodeRef.current,
+      participantId: myParticipantId,
+      photoId,
+      imageData,
+      x,
+      y,
+      rotation: 0,
+    })
   }
 
   function handlePhotoMoved(photoId: string, x: number, y: number): void {
+    // Optimistic: 서버 응답을 기다리지 않고 로컬 화면부터 갱신한다. 그렇지
+    // 않으면 mouseup 직후 서버 응답이 올 때까지 사진이 드래그 시작 전
+    // 위치로 잠깐 되돌아갔다가 다시 이동하는 깜빡임이 보인다.
+    setPlacedPhotos(prev => {
+      if (!prev[photoId]) return prev
+      return { ...prev, [photoId]: { ...prev[photoId], x, y } }
+    })
+
     const socket = getSocket()
-    socket.emit('move-photo', { roomCode: roomCodeRef.current, photoId, x, y })
+    socket.emit('move-photo', {
+      roomCode: roomCodeRef.current,
+      participantId: myParticipantIdRef.current,
+      photoId,
+      x,
+      y,
+    })
   }
 
   function handlePhotoDeleted(photoId: string): void {
     const socket = getSocket()
-    socket.emit('delete-photo', { roomCode: roomCodeRef.current, photoId })
+    socket.emit('delete-photo', {
+      roomCode: roomCodeRef.current,
+      participantId: myParticipantIdRef.current,
+      photoId,
+    })
     // Optimistic: remove locally
     setPlacedPhotos(prev => {
       const next = { ...prev }
       delete next[photoId]
       return next
     })
+    // 삭제된 꼬치는 다시 사진 목록(트레이)에서 배치 가능한 상태로 되돌린다.
+    const trayIndex = photoIdToTrayIndexRef.current.get(photoId)
+    if (trayIndex !== undefined) {
+      photoIdToTrayIndexRef.current.delete(photoId)
+      setPlacedTrayIndices(prev => prev.filter(i => i !== trayIndex))
+    }
+  }
+
+  function handleReturnSelectedPhoto(): void {
+    if (!selectedOwnPhotoId) return
+    handlePhotoDeleted(selectedOwnPhotoId)
+    setSelectedOwnPhotoId(null)
   }
 
   if (pageState === 'rejected') {
@@ -179,10 +226,27 @@ export default function CakeRoomPage() {
     )
   }
 
+  // 케이크 캔버스가 아닌 곳(트레이 경계선 밖, 여백 등)에 꼬치를 놓았을 때
+  // 브라우저 기본 동작(새 탭에서 이미지 열기 등)으로 드래그 데이터가 유실되지
+  // 않도록, 페이지 전체에서 기본 동작만 막고 배치는 하지 않는다. 트레이의
+  // 사진은 그대로 남아 있으므로 실질적으로 "잃어버리는" 일이 없다.
+  function handlePageDragOver(e: React.DragEvent<HTMLDivElement>): void {
+    e.preventDefault()
+  }
+
+  function handlePageDrop(e: React.DragEvent<HTMLDivElement>): void {
+    e.preventDefault()
+  }
+
   return (
-    <div style={styles.page}>
+    <div style={styles.page} onDragOver={handlePageDragOver} onDrop={handlePageDrop}>
       <div style={styles.main}>
         <div style={styles.leftPanel}>
+          {selectedOwnPhotoId && (
+            <button style={styles.returnPhotoBtn} onClick={handleReturnSelectedPhoto}>
+              선택 사진 되돌리기
+            </button>
+          )}
           <SaveButtons cakeCanvasRef={cakeCanvasRef} roomCode={code ?? ''} />
           <ParticipantList participants={participants} />
         </div>
@@ -191,10 +255,11 @@ export default function CakeRoomPage() {
           <CakeCanvas
             ref={cakeCanvasRef}
             placedPhotos={placedPhotos}
-            mySocketId={mySocketId}
+            myParticipantId={myParticipantIdRef.current}
+            selectedOwnPhotoId={selectedOwnPhotoId}
+            onSelectOwnPhoto={setSelectedOwnPhotoId}
             onPhotoDropped={handlePhotoDropped}
             onPhotoMoved={handlePhotoMoved}
-            onPhotoDeleted={handlePhotoDeleted}
           />
         </div>
       </div>
@@ -225,6 +290,14 @@ const styles = {
     overflowY: 'auto' as const,
     minWidth: '120px',
   },
+  returnPhotoBtn: {
+    padding: '0.4rem 0.8rem',
+    background: '#000000',
+    color: '#ffffff',
+    border: 'none',
+    cursor: 'pointer',
+    fontSize: '0.85rem',
+  },
   canvasArea: {
     flex: 1,
     display: 'flex',
@@ -232,12 +305,14 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     gap: '0.5rem',
-    overflow: 'auto',
+    overflow: 'hidden',
     padding: '1rem',
+    minWidth: 0,
+    minHeight: 0,
   },
   roomCode: {
     fontSize: '0.8rem',
-    color: '#666666',
+    color: '#531c1c',
     alignSelf: 'flex-start' as const,
   },
   centeredPage: {
